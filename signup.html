@@ -656,7 +656,7 @@
                 }).showToast();
                 document.getElementById('signupForm').reset();
             }
-            else if (validatePassword(password)) {
+            if (validatePassword(password)) {
                 Toastify({
                     text: "Invalid Password ❌",
                     duration: 10000,
@@ -666,7 +666,7 @@
                 }).showToast();
                 document.getElementById('signupForm').reset();
             }
-            else if (checkPasswordSequence(password)) {
+            if (checkPasswordSequence(password)) {
                 Toastify({
                     text: "Password do not contain any sequential characters ❌",
                     duration: 10000,
@@ -682,13 +682,8 @@
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ username, email, password, securityQuestion, securityAnswer }),
                 });
-                Toastify({
-                    text: "Account created successfully! Welcome to Graphical Password Auth. ✅",
-                    duration: 10000,
-                    gravity: "top",  // "top" or "bottom"
-                    position: "right", // "left", "center" or "right"
-                    backgroundColor: "#22c55e" // green
-                }).showToast();
+                alert("Account Created Successfully");
+                window.location.href = "login1.html"
                 document.getElementById('signupForm').reset();
             }
 

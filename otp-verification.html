@@ -140,6 +140,7 @@
 
 
     <script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+
     <script>
         (function () {
             emailjs.init("KElwzC57onCnvWLZM"); // from EmailJS dashboard
@@ -150,12 +151,13 @@
         let numberOfAttempts = 3;
         const maxClicks = oneTimeOrder.length;
         let userOrder = "";
-        const userEmail = localStorage.getItem("userEmail"); // assume stored earlier
+        const userEmail = localStorage.getItem("userEmail");
         let timerInterval;
         let timeLeft = 40;
 
         // ======== TIMER ========
         function startTimer() {
+            if (numberOfAttempts <= 0) return; // ✅ prevent restarting if blocked
             clearInterval(timerInterval);
             timeLeft = 40;
             document.getElementById("timer").textContent = timeLeft;
@@ -172,53 +174,48 @@
 
         async function handleTimeout() {
             numberOfAttempts--;
-            Toastify({
-                text: `⌛ Time expired! You have ${numberOfAttempts} attempts left`,
-                duration: 5000,
-                gravity: "top",
-                position: "right",
-                backgroundColor: "#4d2d8c"
-            }).showToast();
+            alert(`⌛ Time expired! You have ${numberOfAttempts} attempts left`);
+
             if (numberOfAttempts === 0) {
-                Toastify({
-                    text: "⛔ No attempts left. Access denied.",
-                    duration: 5000,
-                    gravity: "top",
-                    position: "right",
-                    backgroundColor: "#ef4444"
-                }).showToast();
-                document.getElementById("verify").disabled = true;
-                try {
-                    const response = await fetch("http://localhost:3000/userblock", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ email: localStorage.getItem("email") })
-                    });
-
-                    document.getElementById("proceed").style.display = "block";
-                    proceedFurthur();
-
-                } catch (err) {
-                    console.log("Error: ", err);
-                    // only redirect after DB is updated
-                }
+                await blockUser(); // move blocking logic
+                disableSystem();   // stop everything
+                return;
             } else {
-                resendOTP();
                 userOrder = "";
-                document.getElementById("verify").disabled = true;
                 renderImages();
                 enableImages();
-                startTimer(); // restart timer for next attempt
+                startTimer(); // only restart if attempts left
             }
         }
 
-        //this step will land to the blocked page
+        // ======== BLOCK USER IN DB ========
+        async function blockUser() {
+            try {
+                const response = await fetch("http://localhost:3000/userblock", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email: localStorage.getItem("email") })
+                });
+            } catch (err) {
+                console.log("Error: ", err);
+            }
+        }
+
+        // ======== DISABLE SYSTEM (no more refresh/timer) ========
+        function disableSystem() {
+            clearInterval(timerInterval);
+            alert("⛔ No attempts left. Access denied.");
+            document.getElementById("verify").disabled = true;
+            document.getElementById("proceed").style.display = "block";
+            proceedFurthur();
+        }
+
+        // ======== REDIRECT TO BLOCKED PAGE ========
         function proceedFurthur() {
             document.getElementById("proceed").addEventListener("click", () => {
-                // only redirect after DB is updated
                 window.location.href = "blocked.html";
                 localStorage.removeItem("email");
-            })
+            });
         }
 
         // ======== EMAIL OTP RESEND ========
@@ -414,18 +411,9 @@
         }
 
 
-
-
         document.getElementById("verify").addEventListener("click", async () => {
-
             if (userOrder === oneTimeOrder) {
-                Toastify({
-                    text: "✅ Access granted: enter into the system",
-                    duration: 5000,
-                    gravity: "top",  // "top" or "bottom"
-                    position: "right", // "left", "center" or "right"
-                    backgroundColor: "#22c55e" // green
-                }).showToast();
+                alert("✅ Access granted: enter into the system");
                 clearInterval(timerInterval);
                 window.location.href = "dashboard.html";
             } else {
@@ -434,13 +422,14 @@
                     let otp;
                     do {
                         otp = Math.floor(100000 + Math.random() * 900000).toString();
-                    } while (otp.includes("0")); // repeat if 0 is present
+                    } while (otp.includes("0")); // Repeat if 0 is present
                     return parseInt(otp);
                 }
-                // ✅ Send OTP via EmailJS using returned email
+
                 const otp = generateOTP();
                 localStorage.setItem("emailOTP", otp);
                 oneTimeOrder = otp.toString();
+
                 if (userEmail) {
                     emailjs.send("service_5y45yzp", "template_6jl4rzq", {
                         email: userEmail,
@@ -452,16 +441,18 @@
                         alert("Failed to send new OTP, try again.");
                     });
                 }
+
                 userOrder = "";
                 alert(`❌ Wrong order! You have ${numberOfAttempts} attempts left`);
+
                 if (numberOfAttempts === 0) {
-                    alert("⛔ No attempts left. Access denied.");
-                    document.getElementById("verify").disabled = true;
+                    disableSystem(); // ✅ new unified function to lock system
+                    return;
                 } else {
                     document.getElementById("verify").disabled = true;
                     renderImages();
                     enableImages();
-                    startTimer(); // restart timer for next attempt
+                    startTimer(); // Restart timer only if attempts > 0
                 }
             }
         });
@@ -470,6 +461,7 @@
         renderImages();
         startTimer();
     </script>
+
 </body>
 
 </html>
