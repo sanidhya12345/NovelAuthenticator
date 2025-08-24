@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OTP Verification</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .navbar-custom {
+            background: transparent;
+            padding: 1.5rem 0;
+        }
+
+        .navbar-brand {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: white !important;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .brand-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #8b5cf6, #a855f7);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-auth {
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            font-weight: 500;
+            border: none;
+        }
+
+        .btn-signup {
+            background: linear-gradient(135deg, #8b5cf6, #a855f7);
+            color: white;
+        }
+
+        .btn-signup:hover {
+            background: linear-gradient(135deg, #7c3aed, #9333ea);
+            transform: translateY(-1px);
+        }
+
+        .hero-section {
+            min-height: calc(100vh - 100px);
+            display: flex;
+            align-items: center;
+            padding: 2rem 0;
+        }
+
+        .imagecontainer {
+            margin: auto;
+            background-color: rgba(139, 92, 246, 0.3);
+            width: 520px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            padding: 12px;
+            border-radius: 12px;
+        }
+
+        .image-box {
+            position: relative;
+            width: 150px;
+            height: 150px;
+        }
+
+        canvas {
+            width: 150px;
+            height: 150px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.1s ease, opacity 0.2s ease;
+        }
+
+        canvas:active {
+            transform: scale(0.96);
+        }
+
+        .timer-box {
+            margin-top: 15px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #ffcc00;
+        }
+
+        #proceed {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar navbar-expand-lg navbar-custom">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <div class="brand-icon"><i class="fas fa-shield-alt"></i></div>
+                Novel Password Auth
+            </a>
+        </div>
+    </nav>
+
+    <section class="hero-section">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-lg-6">
+                    <div class="imagecontainer" id="imageContainer"></div>
+                </div>
+                <div class="col-lg-6">
+                    <h2 class="form-title">Verify your OTOG</h2>
+                    <p class="form-subtitle">Click the images as per the order given in Email.</p>
+                    <div class="buttonContainer">
+                        <button class="btn btn-auth btn-signup" id="verify" disabled>Verify OTOG</button>
+                        <div class="timer-box">⏳ Time left: <span id="timer">40</span>s</div>
+                        <button class="btn btn-auth bg-secondary" id="proceed">Proceed</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
+    <script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+    <script>
+        (function () {
+            emailjs.init("KElwzC57onCnvWLZM"); // from EmailJS dashboard
+        })();
+
+        // ======== CONFIG ========
+        let oneTimeOrder = localStorage.getItem("emailOTP") || "112233";
+        let numberOfAttempts = 3;
+        const maxClicks = oneTimeOrder.length;
+        let userOrder = "";
+        const userEmail = localStorage.getItem("userEmail"); // assume stored earlier
+        let timerInterval;
+        let timeLeft = 40;
+
+        // ======== TIMER ========
+        function startTimer() {
+            clearInterval(timerInterval);
+            timeLeft = 40;
+            document.getElementById("timer").textContent = timeLeft;
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById("timer").textContent = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    handleTimeout();
+                }
+            }, 1000);
+        }
+
+        async function handleTimeout() {
+            numberOfAttempts--;
+            Toastify({
+                text: `⌛ Time expired! You have ${numberOfAttempts} attempts left`,
+                duration: 5000,
+                gravity: "top",
+                position: "right",
+                backgroundColor: "#4d2d8c"
+            }).showToast();
+            if (numberOfAttempts === 0) {
+                Toastify({
+                    text: "⛔ No attempts left. Access denied.",
+                    duration: 5000,
+                    gravity: "top",
+                    position: "right",
+                    backgroundColor: "#ef4444"
+                }).showToast();
+                document.getElementById("verify").disabled = true;
+                try {
+                    const response = await fetch("http://localhost:3000/userblock", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ email: localStorage.getItem("email") })
+                    });
+
+                    document.getElementById("proceed").style.display = "block";
+                    proceedFurthur();
+
+                } catch (err) {
+                    console.log("Error: ", err);
+                    // only redirect after DB is updated
+                }
+            } else {
+                resendOTP();
+                userOrder = "";
+                document.getElementById("verify").disabled = true;
+                renderImages();
+                enableImages();
+                startTimer(); // restart timer for next attempt
+            }
+        }
+
+        //this step will land to the blocked page
+        function proceedFurthur() {
+            document.getElementById("proceed").addEventListener("click", () => {
+                // only redirect after DB is updated
+                window.location.href = "blocked.html";
+                localStorage.removeItem("email");
+            })
+        }
+
+        // ======== EMAIL OTP RESEND ========
+
+
+        // ======== IMAGE LOGIC (same as before) ========
+        const imagesData = [
+            { src: "images/cameraman.jpg" },
+            { src: "images/beetle.jpg" },
+            { src: "images/nature.jpg" },
+            { src: "images/dog.png" },
+            { src: "images/eagle.jpeg" },
+            { src: "images/oceanwave.jpg" },
+            { src: "images/flower.jpg" },
+            { src: "images/scenary.jpg" },
+            { src: "images/chameleon.jpg" }
+        ];
+
+        const container = document.getElementById("imageContainer");
+
+        // ======== UTILS ========
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // Compute approximate brightness (0..255) by sampling a few random pixels
+        function estimateBrightness(ctx, w, h, samples = 400) {
+            const data = ctx.getImageData(0, 0, w, h).data;
+            let sum = 0;
+            const len = data.length / 4;
+            const step = Math.max(1, Math.floor(len / samples));
+            for (let i = 0; i < len; i += step) {
+                const o = i * 4;
+                const r = data[o], g = data[o + 1], b = data[o + 2];
+                // perceived luminance
+                sum += 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            }
+            return sum / (len / step);
+        }
+
+        // Draws many tiny digits of "num" across the image with slight rotation & low contrast
+        function drawIllusiveNumber(ctx, img, num) {
+            const W = img.width;
+            const H = img.height;
+            ctx.drawImage(img, 0, 0, W, H);
+
+            // Pick text color/alpha based on brightness for low-contrast camouflage
+            const brightness = estimateBrightness(ctx, W, H);
+            const darkBg = brightness > 140; // if bg is bright, use darker text
+            const baseAlpha = 0.15;  // global subtlety
+            const strongAlpha = 0.22; // slightly more visible instances
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.font = "22px monospace";
+
+            // Scatter fields of micro-digits (same digit) + decoys to create texture
+            const repeats = 130;        // how many times to place the digit
+            const highlightEvery = 9;   // every Nth digit gets a touch more alpha/size
+            const decoys = 70;          // extra random characters as camouflage
+
+            // Make a few style variations to disrupt pattern recognition
+            for (let i = 0; i < repeats; i++) {
+                const x = Math.random() * W;
+                const y = Math.random() * H;
+                const rot = (Math.random() - 0.5) * (Math.PI / 5); // -18°..+18°
+                const scale = 0.8 + Math.random() * 0.6; // 0.8x..1.4x
+
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(rot);
+                ctx.scale(scale, scale);
+
+                const isHighlight = (i % highlightEvery === 0);
+                ctx.globalAlpha = isHighlight ? strongAlpha : baseAlpha;
+
+                // Use composite to blend into image texture
+                ctx.globalCompositeOperation = isHighlight ? "overlay" : "multiply";
+                ctx.fillStyle = darkBg ? "rgba(0,0,0,1)" : "rgba(255,255,255,1)";
+
+                ctx.fillText(String(num), 0, 0);
+                ctx.restore();
+            }
+
+            // Decoy characters: same style but even lighter alpha & different compositing
+            const decoyChars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            for (let i = 0; i < decoys; i++) {
+                const x = Math.random() * W;
+                const y = Math.random() * H;
+                const rot = (Math.random() - 0.5) * (Math.PI / 3);
+                const scale = 0.7 + Math.random() * 0.8;
+
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(rot);
+                ctx.scale(scale, scale);
+
+                ctx.globalAlpha = baseAlpha * 0.6;
+                ctx.globalCompositeOperation = "soft-light";
+                ctx.fillStyle = darkBg ? "rgba(0,0,0,1)" : "rgba(255,255,255,1)";
+
+                const ch = decoyChars[Math.floor(Math.random() * decoyChars.length)];
+                ctx.fillText(ch, 0, 0);
+                ctx.restore();
+            }
+
+            // Gentle dithering noise to further mask edges (very subtle)
+            const noiseDots = 400;
+            ctx.globalAlpha = 0.05;
+            ctx.globalCompositeOperation = "color-burn";
+            for (let i = 0; i < noiseDots; i++) {
+                const x = Math.random() * W;
+                const y = Math.random() * H;
+                ctx.fillRect(x, y, 1, 1);
+            }
+
+            // Reset modes
+            ctx.globalAlpha = 1.0;
+            ctx.globalCompositeOperation = "source-over";
+        }
+
+        function createCanvasBox(imgSrc, assignedValue, onClick) {
+            const box = document.createElement("div");
+            box.className = "image-box";
+
+            const canvas = document.createElement("canvas");
+            // Use real pixel size higher than CSS to keep text crisp
+            canvas.width = 300;   // drawing resolution
+            canvas.height = 300;
+            canvas.dataset.value = String(assignedValue);
+
+            // Load and render
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            img.onload = () => {
+                const ctx = canvas.getContext("2d");
+                // Fit image into square canvas while covering (center-crop)
+                const s = Math.min(img.width, img.height);
+                const sx = (img.width - s) / 2;
+                const sy = (img.height - s) / 2;
+                ctx.drawImage(img, sx, sy, s, s, 0, 0, canvas.width, canvas.height);
+
+                // Draw illusive number layer *after* base image draw
+                drawIllusiveNumber(ctx, canvas, assignedValue);
+            };
+            img.src = imgSrc;
+
+            canvas.addEventListener("click", () => onClick(canvas));
+
+            box.appendChild(canvas);
+            return box;
+        }
+
+        function assignNumbers() {
+            // Randomly map images to numbers 1..9; changes every render
+            const nums = Array.from({ length: imagesData.length }, (_, i) => i + 1);
+            shuffleArray(nums);
+            return nums;
+        }
+
+        function renderImages() {
+            container.innerHTML = "";
+            // Shuffle which images appear where *and* which number each has
+            const shuffledImages = imagesData.slice();
+            shuffleArray(shuffledImages);
+            const numbers = assignNumbers();
+
+            shuffledImages.forEach((imgData, idx) => {
+                const assigned = numbers[idx];
+                const box = createCanvasBox(imgData.src, assigned, (canvas) => {
+                    if (userOrder.length < maxClicks) {
+                        userOrder += canvas.dataset.value;
+                        canvas.style.opacity = 0.6;
+                        setTimeout(() => (canvas.style.opacity = 1), 180);
+
+                        if (userOrder.length === maxClicks) {
+                            disableImages();
+                            document.getElementById("verify").disabled = false;
+                        }
+                    }
+                });
+                container.appendChild(box);
+            });
+        }
+
+        function disableImages() {
+            container.querySelectorAll("canvas").forEach(c => c.style.pointerEvents = "none");
+        }
+        function enableImages() {
+            container.querySelectorAll("canvas").forEach(c => c.style.pointerEvents = "auto");
+        }
+
+
+
+
+        document.getElementById("verify").addEventListener("click", async () => {
+
+            if (userOrder === oneTimeOrder) {
+                Toastify({
+                    text: "✅ Access granted: enter into the system",
+                    duration: 5000,
+                    gravity: "top",  // "top" or "bottom"
+                    position: "right", // "left", "center" or "right"
+                    backgroundColor: "#22c55e" // green
+                }).showToast();
+                clearInterval(timerInterval);
+                window.location.href = "dashboard.html";
+            } else {
+                numberOfAttempts--;
+                function generateOTP() {
+                    let otp;
+                    do {
+                        otp = Math.floor(100000 + Math.random() * 900000).toString();
+                    } while (otp.includes("0")); // repeat if 0 is present
+                    return parseInt(otp);
+                }
+                // ✅ Send OTP via EmailJS using returned email
+                const otp = generateOTP();
+                localStorage.setItem("emailOTP", otp);
+                oneTimeOrder = otp.toString();
+                if (userEmail) {
+                    emailjs.send("service_5y45yzp", "template_6jl4rzq", {
+                        email: userEmail,
+                        otp: otp
+                    }).then(() => {
+                        alert("📧 New OTP sent to your email!");
+                    }).catch(err => {
+                        console.error("Failed to send OTP", err);
+                        alert("Failed to send new OTP, try again.");
+                    });
+                }
+                userOrder = "";
+                alert(`❌ Wrong order! You have ${numberOfAttempts} attempts left`);
+                if (numberOfAttempts === 0) {
+                    alert("⛔ No attempts left. Access denied.");
+                    document.getElementById("verify").disabled = true;
+                } else {
+                    document.getElementById("verify").disabled = true;
+                    renderImages();
+                    enableImages();
+                    startTimer(); // restart timer for next attempt
+                }
+            }
+        });
+
+        // First render + timer
+        renderImages();
+        startTimer();
+    </script>
+</body>
+
+</html>

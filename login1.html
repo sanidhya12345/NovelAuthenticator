@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Novel Password Auth</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Navbar Styles */
+        .navbar-custom {
+            background: transparent;
+            padding: 1.5rem 0;
+            transition: all 0.3s ease;
+        }
+
+        .navbar-brand {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: white !important;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .brand-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #8b5cf6, #a855f7);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .navbar-nav .nav-link {
+            color: #d1d5db !important;
+            font-weight: 500;
+            margin: 0 1rem;
+            transition: color 0.3s ease;
+        }
+
+        .navbar-nav .nav-link:hover {
+            color: #8b5cf6 !important;
+        }
+
+        .navbar-nav .nav-link.active {
+            color: #8b5cf6 !important;
+        }
+
+        .btn-auth {
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            font-weight: 500;
+            margin-left: 0.5rem;
+            transition: all 0.3s ease;
+            border: none;
+        }
+
+        .btn-login {
+            background: transparent;
+            color: white;
+            border: 1px solid #374151;
+        }
+
+        .btn-login:hover {
+            background: #374151;
+            color: white;
+            transform: translateY(-1px);
+        }
+
+        .btn-signup {
+            background: linear-gradient(135deg, #8b5cf6, #a855f7);
+            color: white;
+        }
+
+        .btn-signup:hover {
+            background: linear-gradient(135deg, #7c3aed, #9333ea);
+            transform: translateY(-1px);
+            box-shadow: 0 10px 25px rgba(139, 92, 246, 0.3);
+        }
+
+        /* Hero Section */
+        .hero-section {
+            min-height: calc(100vh - 100px);
+            display: flex;
+            align-items: center;
+            padding: 2rem 0;
+        }
+
+        .hero-content h1 {
+            font-size: 3.5rem;
+            font-weight: 700;
+            line-height: 1.1;
+            margin-bottom: 2rem;
+            background: linear-gradient(135deg, #ffffff, #d1d5db);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-content .subtitle {
+            font-size: 1.25rem;
+            color: #9ca3af;
+            line-height: 1.6;
+            margin-bottom: 2.5rem;
+            font-weight: 400;
+        }
+
+        .btn-know-more {
+            background: linear-gradient(135deg, #8b5cf6, #a855f7);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            text-decoration: none;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s ease;
+            border: none;
+            font-size: 1rem;
+        }
+
+        .btn-know-more:hover {
+            background: linear-gradient(135deg, #7c3aed, #9333ea);
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px rgba(139, 92, 246, 0.4);
+            color: white;
+        }
+
+        /* Hero Image */
+        .hero-image-container {
+            position: relative;
+            height: 500px;
+            border-radius: 24px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .security-illustration {
+            position: relative;
+            z-index: 2;
+        }
+
+        .lock-icon {
+            font-size: 6rem;
+            color: white;
+            filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.3));
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .circuit-lines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image:
+                linear-gradient(90deg, transparent 98%, rgba(255, 255, 255, 0.1) 100%),
+                linear-gradient(180deg, transparent 98%, rgba(255, 255, 255, 0.1) 100%);
+            background-size: 50px 50px;
+            opacity: 0.3;
+        }
+
+        .floating-particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+
+        .particle {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            animation: particle-float 4s ease-in-out infinite;
+        }
+
+        .particle:nth-child(1) {
+            width: 4px;
+            height: 4px;
+            top: 20%;
+            left: 15%;
+            animation-delay: 0s;
+        }
+
+        .particle:nth-child(2) {
+            width: 6px;
+            height: 6px;
+            top: 60%;
+            left: 80%;
+            animation-delay: 1s;
+        }
+
+        .particle:nth-child(3) {
+            width: 3px;
+            height: 3px;
+            top: 40%;
+            left: 25%;
+            animation-delay: 2s;
+        }
+
+        .particle:nth-child(4) {
+            width: 5px;
+            height: 5px;
+            top: 80%;
+            left: 70%;
+            animation-delay: 3s;
+        }
+
+        /* Animations */
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0px) rotate(0deg);
+            }
+
+            50% {
+                transform: translateY(-20px) rotate(5deg);
+            }
+        }
+
+        @keyframes particle-float {
+
+            0%,
+            100% {
+                transform: translateY(0px) scale(1);
+                opacity: 0.6;
+            }
+
+            50% {
+                transform: translateY(-30px) scale(1.2);
+                opacity: 1;
+            }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .hero-content h1 {
+                font-size: 2.5rem;
+            }
+
+            .hero-content .subtitle {
+                font-size: 1.1rem;
+            }
+
+            .hero-image-container {
+                height: 350px;
+                margin-top: 2rem;
+            }
+
+            .lock-icon {
+                font-size: 4rem;
+            }
+
+            .btn-auth {
+                padding: 0.6rem 1.2rem;
+                margin: 0.25rem;
+            }
+
+            .navbar-nav .nav-link {
+                margin: 0 0.5rem;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .hero-content h1 {
+                font-size: 2rem;
+            }
+
+            .hero-section {
+                text-align: center;
+            }
+
+            .btn-know-more {
+                padding: 0.8rem 1.5rem;
+            }
+        }
+
+        /* Additional Effects */
+        .glow-effect {
+            position: relative;
+        }
+
+        .glow-effect::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(135deg, #8b5cf6, #a855f7, #ec4899);
+            border-radius: 26px;
+            z-index: -1;
+            filter: blur(10px);
+            opacity: 0.7;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-custom">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <div class="brand-icon">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                Graphical Password Auth
+            </a>
+
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav mx-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#">Contact</a>
+                    </li>
+                </ul>
+
+                <div class="d-flex flex-wrap">
+                    <a class="btn btn-auth btn-login" href="login1.html">Login</a>
+                    <a class="btn btn-auth btn-signup" href="signup.html">Sign Up</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero-section">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-lg-6">
+                    <div>
+                        <img src="signup.png" class="hero-image-container"
+                            alt="Modern signup illustration featuring laptop and mobile device with purple authentication bubbles showing lock icons and password fields representing secure graphical password registration process" />
+
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="signup-form-container">
+                        <h2 class="form-title">Login</h2>
+                        <p class="form-subtitle">Welcome Back! Enter Your Details Below.
+                        </p>
+
+                        <form id="loginForm">
+                            <div class="form-group">
+                                <label class="form-label" for="username">Username</label>
+                                <input type="text" class="form-control" id="username" placeholder="Enter your username"
+                                    required>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label my-2" for="password">Password</label>
+                                <input type="password" class="form-control" id="password"
+                                    placeholder="Create a strong password" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label my-2" for="securityQuestion">Security Question</label>
+                                <select class="form-select" id="securityQuestion" required>
+                                    <option value="">Select a security question</option>
+                                    <option value="pet">What is your pet's name?</option>
+                                    <option value="color">What is your favorite color?</option>
+                                    <option value="city">What city were you born in?</option>
+                                    <option value="food">What is your favorite food?</option>
+                                    <option value="book">What is your favorite book?</option>
+                                    <option value="teacher">What was your first teacher's name?</option>
+                                </select>
+
+                                <div class="security-answer-field my-2" id="securityAnswerField">
+                                    <input type="text" class="form-control" id="securityAnswer"
+                                        placeholder="Enter your answer" required>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-auth btn-signup">
+
+                                Next
+                                <i class="fas fa-arrow-right me-2"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+    <script>
+        (function () {
+            emailjs.init("KElwzC57onCnvWLZM"); // from EmailJS dashboard
+        })();
+    </script>
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // Smooth scrolling for navigation links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth'
+                    });
+                }
+            });
+        });
+
+        // Add active state to navigation on scroll
+        window.addEventListener('scroll', function () {
+            const navbar = document.querySelector('.navbar-custom');
+            if (window.scrollY > 50) {
+                navbar.style.background = 'rgba(26, 26, 26, 0.95)';
+                navbar.style.backdropFilter = 'blur(10px)';
+            } else {
+                navbar.style.background = 'transparent';
+                navbar.style.backdropFilter = 'none';
+            }
+        });
+
+        // Button hover effects with JavaScript
+        const buttons = document.querySelectorAll('.btn-auth, .btn-know-more');
+        buttons.forEach(button => {
+            button.addEventListener('mouseenter', function () {
+                this.style.transform = 'translateY(-2px)';
+            });
+
+            button.addEventListener('mouseleave', function () {
+                this.style.transform = 'translateY(0)';
+            });
+        });
+
+        // Interactive particles
+
+        // Create particles periodically
+
+
+        // Security Question Dropdown Handler
+        const securityQuestionSelect = document.getElementById('securityQuestion');
+        const securityAnswerField = document.getElementById('securityAnswerField');
+        const securityAnswerInput = document.getElementById('securityAnswer');
+
+        securityQuestionSelect.addEventListener('change', function () {
+            const selectedValue = this.value;
+            const placeholders = {
+                'pet': 'Enter your pet\'s name',
+                'color': 'Enter your favorite color',
+                'city': 'Enter the city you were born in',
+                'food': 'Enter your favorite food',
+                'book': 'Enter your favorite book title',
+                'teacher': 'Enter your first teacher\'s name'
+            };
+
+            if (selectedValue) {
+                securityAnswerField.classList.add('show');
+                securityAnswerInput.placeholder = placeholders[selectedValue] || 'Enter your answer';
+                securityAnswerInput.required = true;
+            } else {
+                securityAnswerField.classList.remove('show');
+                securityAnswerInput.required = false;
+            }
+        });
+
+        // Form Submission Handler
+        document.getElementById('loginForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const now = new Date();
+            const date = now.toISOString().split("T")[0];
+            const time = now.toTimeString().split(" ")[0];
+
+
+            const formData = {
+                username: document.getElementById('username').value.trim(),
+                password: document.getElementById('password').value.trim(),
+                securityQuestion: document.getElementById('securityQuestion').value.trim(),
+                securityAnswer: document.getElementById('securityAnswer').value.trim(),
+            };
+
+            try {
+                const response = await fetch("http://localhost:3000/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(formData)
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    Toastify({
+                        text: data.error,
+                        duration: 5000,
+                        gravity: "top",
+                        position: "right",
+                        backgroundColor: "#ef4444" // red
+                    }).showToast();
+                    return;
+                }
+
+                //console.log(data);
+
+                if (data.status == "blocked") {
+                    Toastify({
+                        text: "Your account is blocked due to failed verification",
+                        duration: 5000,
+                        gravity: "top",
+                        position: "right",
+                        backgroundColor: "#ef4444" // red
+                    }).showToast();
+                    window.location.href = "blocked.html"
+                }
+                else {
+                    Toastify({
+                        text: data.message,
+                        duration: 5000,
+                        gravity: "top",  // "top" or "bottom"
+                        position: "right", // "left", "center" or "right"
+                        backgroundColor: "#22c55e" // green
+                    }).showToast();
+                }
+                function generateOTP() {
+                    let otp;
+                    do {
+                        otp = Math.floor(100000 + Math.random() * 900000).toString();
+                    } while (otp.includes("0")); // repeat if 0 is present
+                    return parseInt(otp);
+                }
+                // ✅ Send OTP via EmailJS using returned email
+                const otp = generateOTP();
+                localStorage.setItem("emailOTP", otp);
+                localStorage.setItem("email", data.email);
+
+                emailjs.send("service_5y45yzp", "template_6jl4rzq", {
+                    email: data.email,
+                    otp: otp
+                }).then(() => {
+                    alert("📧 OTP sent to your email!");
+                    window.location.href = "otp-verification.html";
+                }).catch(err => {
+                    console.error("Failed to send OTP", err);
+                    alert("Failed to send OTP, try again.");
+                });
+
+            } catch (err) {
+                console.error("Login error:", err);
+                alert("Something went wrong, try again.");
+            }
+        });
+
+    </script>
+</body>
+
+</html>
