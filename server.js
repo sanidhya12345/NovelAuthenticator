@@ -19,23 +19,22 @@ const db = new sqlite3.Database("./mydb.sqlite", (err) => {
 db.run(`CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT UNIQUE,
-    email TEXT ,
+    email TEXT,
     password TEXT,
-    security_question TEXT,
-    security_answer TEXT,
+    security_question_type TEXT, -- e.g. SUM_OTP, REV_FL
     account_status TEXT DEFAULT 'live'
 )`);
 
 // API: Insert user
 app.post("/register", async (req, res) => {
-  const { username, email, password, securityQuestion, securityAnswer } =
+  const { username, email, password, securityQuestion } =
     req.body;
   // 🔐 Hash the password before saving
   const hashedPassword = await bcrypt.hash(password, 10);
   db.run(
-    `INSERT INTO users(username, email, password, security_question, security_answer, account_status) 
-     VALUES(?, ?, ?, ?, ?, 'live')`,
-    [username, email, hashedPassword, securityQuestion, securityAnswer],
+    `INSERT INTO users(username, email, password, security_question_type, account_status) 
+     VALUES(?, ?, ?, ?, 'live')`,
+    [username, email, hashedPassword, securityQuestion],
     function (err) {
       if (err) return res.status(500).json({ error: err.message });
       res.json({
@@ -44,7 +43,6 @@ app.post("/register", async (req, res) => {
         email,
         password,
         securityQuestion,
-        securityAnswer,
         account_status: "live",
       });
     }
@@ -52,7 +50,7 @@ app.post("/register", async (req, res) => {
 });
 
 app.post("/login", (req, res) => {
-  const { username, password, securityQuestion, securityAnswer } = req.body;
+  const { username, password, securityQuestion} = req.body;
 
   db.get(
     `SELECT * FROM users WHERE username = ?`,
@@ -71,21 +69,17 @@ app.post("/login", (req, res) => {
       }
 
       // Check security question
-      if (user.security_question !== securityQuestion) {
+      if (user.security_question_type !== securityQuestion) {
         return res
           .status(401)
           .json({ error: "❌ Security question does not match" });
-      }
-
-      // Check security answer
-      if (securityAnswer !== user.security_answer) {
-        return res.status(401).json({ error: "❌ Incorrect security answer" });
       }
       // ✅ If all checks pass
       res.json({
         message: "✅ User verified, proceed to OTP step",
         email: user.email,
         status: user.account_status,
+        securityQuestion: user.security_question_type,
       });
     }
   );
