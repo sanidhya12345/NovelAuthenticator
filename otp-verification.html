@@ -396,7 +396,7 @@
           ctx.globalAlpha = baseAlpha * 0.6;
           ctx.globalCompositeOperation = "soft-light";
           ctx.fillStyle = darkBg ? "rgba(0,0,0,1)" : "rgba(255,255,255,1)";
-
+          
           const ch = decoyChars[Math.floor(Math.random() * decoyChars.length)];
           ctx.fillText(ch, 0, 0);
           ctx.restore();
